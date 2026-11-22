@@ -1,0 +1,6 @@
+@ThongBao.Api_HostAddress = http://localhost:5036
+
+GET {{ThongBao.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
