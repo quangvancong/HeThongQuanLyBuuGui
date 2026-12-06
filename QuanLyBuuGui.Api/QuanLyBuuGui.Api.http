@@ -4,3 +4,13 @@ GET {{QuanLyBuuGui.Api_HostAddress}}/weatherforecast/
 Accept: application/json
 
 ###
+
+GET {{QuanLyBuuGui.Api_HostAddress}}/health/live
+Accept: application/json
+
+###
+
+GET {{QuanLyBuuGui.Api_HostAddress}}/health/ready
+Accept: application/json
+
+###

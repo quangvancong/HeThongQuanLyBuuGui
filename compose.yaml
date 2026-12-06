@@ -1,22 +1,16 @@
-
 services:
   mysql:
     image: mysql:8.4
-    container_name: buugui-mysql
     restart: unless-stopped
-
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-      MYSQL_DATABASE: ${MYSQL_DATABASE}
-      MYSQL_USER: ${MYSQL_USER}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
-
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-buugui}
+      MYSQL_USER: ${MYSQL_USER:?Set MYSQL_USER in .env}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
     ports:
-      - "3307:3306"
-
+      - "127.0.0.1:${MYSQL_PORT:-3307}:3306"
     volumes:
       - buugui_mysql_data:/var/lib/mysql
-
     healthcheck:
       test:
         - CMD-SHELL
@@ -25,6 +19,34 @@ services:
       timeout: 5s
       retries: 10
       start_period: 30s
+
+  api:
+    build:
+      context: .
+      dockerfile: QuanLyBuuGui.Api/Dockerfile
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Database__Host: mysql
+      Database__Port: 3306
+      Database__Name: ${MYSQL_DATABASE:-buugui}
+      Database__User: ${MYSQL_USER:?Set MYSQL_USER in .env}
+      Database__Password: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+    ports:
+      - "${API_PORT:-8080}:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  notification-api:
+    build:
+      context: .
+      dockerfile: ThongBao.Api/Dockerfile
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+    ports:
+      - "${NOTIFICATION_API_PORT:-8081}:8080"
 
 volumes:
   buugui_mysql_data:
