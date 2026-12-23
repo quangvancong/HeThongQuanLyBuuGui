@@ -1,6 +1,33 @@
 @ThongBao.Api_HostAddress = http://localhost:5036
+@InternalKey = dev-internal-key
 
-GET {{ThongBao.Api_HostAddress}}/weatherforecast/
+GET {{ThongBao.Api_HostAddress}}/health/live
 Accept: application/json
 
 ###
+
+GET {{ThongBao.Api_HostAddress}}/health/ready
+Accept: application/json
+
+###
+
+POST {{ThongBao.Api_HostAddress}}/api/notifications/send
+Content-Type: application/json
+X-Internal-Api-Key: {{InternalKey}}
+
+{
+  "trackingCode": "BG202612230001",
+  "recipientName": "Nguyễn Văn B",
+  "recipientPhone": "0901234567",
+  "status": "InTransit",
+  "statusDisplay": "Đang vận chuyển",
+  "location": "Trung tâm khai thác Hà Nội",
+  "message": "Bưu gửi của bạn đang được vận chuyển tới TP.HCM.",
+  "channel": "SMS"
+}
+
+###
+
+GET {{ThongBao.Api_HostAddress}}/api/notifications?page=1&pageSize=20
+X-Internal-Api-Key: {{InternalKey}}
+Accept: application/json

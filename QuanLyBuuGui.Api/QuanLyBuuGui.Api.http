@@ -1,16 +1,58 @@
 @QuanLyBuuGui.Api_HostAddress = http://localhost:5059
+@Token = replace-with-jwt-from-login
 
-GET {{QuanLyBuuGui.Api_HostAddress}}/weatherforecast/
-Accept: application/json
-
-###
-
+### Health checks
 GET {{QuanLyBuuGui.Api_HostAddress}}/health/live
 Accept: application/json
 
 ###
-
 GET {{QuanLyBuuGui.Api_HostAddress}}/health/ready
 Accept: application/json
 
-###
+### Public: Estimate fee
+GET {{QuanLyBuuGui.Api_HostAddress}}/api/shipments/estimate-fee?weightKg=2.5&isExpress=true
+Accept: application/json
+
+### Public: Status catalog
+GET {{QuanLyBuuGui.Api_HostAddress}}/api/shipments/statuses
+Accept: application/json
+
+### Auth: Login
+POST {{QuanLyBuuGui.Api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "Admin@123456"
+}
+
+### Create shipment
+POST {{QuanLyBuuGui.Api_HostAddress}}/api/shipments
+Authorization: Bearer {{Token}}
+Content-Type: application/json
+
+{
+  "senderName": "Nguyễn Văn A",
+  "senderPhone": "0912345678",
+  "receiverName": "Trần Thị B",
+  "receiverPhone": "0987654321",
+  "originAddress": "123 Cầu Giấy, Hà Nội",
+  "destinationAddress": "456 Quận 1, TP. Hồ Chí Minh",
+  "weightKg": 2.5,
+  "isExpress": true,
+  "note": "Hàng dễ vỡ"
+}
+
+### List shipments
+GET {{QuanLyBuuGui.Api_HostAddress}}/api/shipments?page=1&pageSize=15
+Authorization: Bearer {{Token}}
+Accept: application/json
+
+### Dashboard stats
+GET {{QuanLyBuuGui.Api_HostAddress}}/api/shipments/stats
+Authorization: Bearer {{Token}}
+Accept: application/json
+
+### Public tracking (replace trackingCode)
+GET {{QuanLyBuuGui.Api_HostAddress}}/api/shipments/track/BG261223ABCDEF
+Accept: application/json

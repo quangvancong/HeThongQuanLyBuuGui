@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hệ thống Quản lý Bưu gửi</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">BG</div>
+        <div>
+          <div class="brand-title">Bưu Gửi Pro</div>
+          <div class="brand-sub">Quản lý &amp; Tra cứu vận đơn</div>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="Điều hướng chính">
+        <button class="nav-item active" data-tab="track">
+          <span class="nav-dot"></span>Tra cứu vận đơn
+        </button>
+        <button class="nav-item auth-only hidden" data-tab="dashboard">
+          <span class="nav-dot"></span>Tổng quan
+        </button>
+        <button class="nav-item auth-only hidden" data-tab="shipments">
+          <span class="nav-dot"></span>Quản lý bưu gửi
+        </button>
+        <button class="nav-item auth-only hidden" data-tab="notifications">
+          <span class="nav-dot"></span>Nhật ký thông báo
+        </button>
+        <button class="nav-item admin-only hidden" data-tab="users">
+          <span class="nav-dot"></span>Người dùng
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div id="user-card" class="user-card hidden">
+          <div class="user-name" id="user-fullname"></div>
+          <div class="user-role" id="user-role-badge"></div>
+          <div class="user-actions">
+            <button class="btn btn-sm btn-ghost-light" id="btn-open-pw">Đổi mật khẩu</button>
+            <button class="btn btn-sm btn-ghost-light" id="btn-logout">Đăng xuất</button>
+          </div>
+        </div>
+        <button class="btn btn-primary w-full" id="btn-open-login">Đăng nhập nội bộ</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <h1 id="page-title">Tra cứu vận đơn công khai</h1>
+          <p class="subtitle" id="page-subtitle">Nhập mã vận đơn để xem trạng thái và hành trình chi tiết theo thời gian thực.</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-secondary auth-only hidden" id="btn-refresh-current">Làm mới</button>
+          <button class="btn btn-primary auth-only hidden" id="btn-new-shipment">+ Tạo bưu gửi</button>
+        </div>
+      </header>
+
+      <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+      <!-- TAB: TRA CỨU CÔNG KHAI -->
+      <section id="tab-track" class="tab-panel active">
+        <div class="card hero-card">
+          <form id="track-form" class="track-form">
+            <input type="text" id="track-input" placeholder="Nhập mã vận đơn, ví dụ: BG261223ABCDEF" autocomplete="off" required />
+            <button type="submit" class="btn btn-primary btn-lg">Tra cứu ngay</button>
+          </form>
+        </div>
+
+        <div id="track-result" class="hidden"></div>
+
+        <div class="card">
+          <h2>Ước tính cước phí gửi hàng</h2>
+          <p class="muted">Tính nhanh cước phí tham khảo theo khối lượng và loại dịch vụ.</p>
+          <form id="fee-form" class="inline-form">
+            <div class="form-group">
+              <label for="fee-weight">Khối lượng (kg)</label>
+              <input type="number" id="fee-weight" min="0.05" max="500" step="0.05" value="1.0" required />
+            </div>
+            <div class="form-group checkbox-group">
+              <label>
+                <input type="checkbox" id="fee-express" />
+                Chuyển phát nhanh (Hỏa tốc)
+              </label>
+            </div>
+            <button type="submit" class="btn btn-secondary">Tính cước</button>
+            <div class="fee-output" id="fee-output">Cước tạm tính: <strong>20.000 ₫</strong></div>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB: TỔNG QUAN -->
+      <section id="tab-dashboard" class="tab-panel hidden">
+        <div class="kpi-grid" id="kpi-grid"></div>
+        <div class="card">
+          <h2>Phân bổ bưu gửi theo trạng thái</h2>
+          <div id="status-bars" class="status-bars"></div>
+        </div>
+      </section>
+
+      <!-- TAB: QUẢN LÝ BƯU GỬI -->
+      <section id="tab-shipments" class="tab-panel hidden">
+        <div class="card">
+          <form id="filter-form" class="filter-bar">
+            <input type="text" id="filter-search" placeholder="Mã vận đơn, tên, SĐT, địa chỉ..." />
+            <select id="filter-status">
+              <option value="">Tất cả trạng thái</option>
+            </select>
+            <select id="filter-express">
+              <option value="">Mọi dịch vụ</option>
+              <option value="false">Tiêu chuẩn</option>
+              <option value="true">Chuyển phát nhanh</option>
+            </select>
+            <input type="date" id="filter-from" title="Từ ngày" />
+            <input type="date" id="filter-to" title="Đến ngày" />
+            <button type="submit" class="btn btn-primary">Lọc</button>
+            <button type="button" class="btn btn-secondary" id="btn-reset-filter">Xóa lọc</button>
+          </form>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Mã vận đơn</th>
+                  <th>Người gửi</th>
+                  <th>Người nhận</th>
+                  <th>Dịch vụ</th>
+                  <th>Khối lượng / Cước</th>
+                  <th>Trạng thái</th>
+                  <th>Ngày tạo</th>
+                  <th class="text-right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="shipments-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="pagination" id="shipments-pagination"></div>
+        </div>
+      </section>
+
+      <!-- TAB: NHẬT KÝ THÔNG BÁO -->
+      <section id="tab-notifications" class="tab-panel hidden">
+        <div class="card">
+          <form id="notif-filter-form" class="filter-bar">
+            <input type="text" id="notif-filter-code" placeholder="Lọc theo mã vận đơn..." />
+            <button type="submit" class="btn btn-primary">Tìm kiếm</button>
+          </form>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Thời gian</th>
+                  <th>Mã vận đơn</th>
+                  <th>Người nhận</th>
+                  <th>Trạng thái</th>
+                  <th>Nội dung</th>
+                  <th>Kênh / Kết quả</th>
+                </tr>
+              </thead>
+              <tbody id="notifications-tbody"></tbody>
+            </table>
+          </div>
+          <div class="pagination" id="notifications-pagination"></div>
+        </div>
+      </section>
+
+      <!-- TAB: QUẢN LÝ NGƯỜI DÙNG -->
+      <section id="tab-users" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-header-row">
+            <h2>Danh sách tài khoản hệ thống</h2>
+            <button class="btn btn-primary" id="btn-new-user">+ Thêm người dùng</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Tài khoản</th>
+                  <th>Họ tên</th>
+                  <th>Email</th>
+                  <th>Vai trò</th>
+                  <th>Trạng thái</th>
+                  <th class="text-right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="users-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: ĐĂNG NHẬP -->
+  <div class="modal-backdrop hidden" id="modal-login">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Đăng nhập hệ thống</h3>
+        <button class="icon-btn" data-close="modal-login" aria-label="Đóng">&times;</button>
+      </div>
+      <form id="login-form">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="login-username">Tên đăng nhập</label>
+            <input type="text" id="login-username" required autocomplete="username" />
+          </div>
+          <div class="form-group">
+            <label for="login-password">Mật khẩu</label>
+            <input type="password" id="login-password" required autocomplete="current-password" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="modal-login">Hủy</button>
+          <button type="submit" class="btn btn-primary">Đăng nhập</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ĐỔI MẬT KHẨU -->
+  <div class="modal-backdrop hidden" id="modal-password">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Đổi mật khẩu</h3>
+        <button class="icon-btn" data-close="modal-password" aria-label="Đóng">&times;</button>
+      </div>
+      <form id="password-form">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="pw-current">Mật khẩu hiện tại</label>
+            <input type="password" id="pw-current" required />
+          </div>
+          <div class="form-group">
+            <label for="pw-new">Mật khẩu mới (tối thiểu 8 ký tự)</label>
+            <input type="password" id="pw-new" minlength="8" required />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="modal-password">Hủy</button>
+          <button type="submit" class="btn btn-primary">Cập nhật</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: TẠO / SỬA BƯU GỬI -->
+  <div class="modal-backdrop hidden" id="modal-shipment">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3 id="shipment-modal-title">Tạo bưu gửi mới</h3>
+        <button class="icon-btn" data-close="modal-shipment" aria-label="Đóng">&times;</button>
+      </div>
+      <form id="shipment-form">
+        <input type="hidden" id="sh-editing-code" />
+        <div class="modal-body form-grid">
+          <div class="form-group">
+            <label for="sh-sender-name">Tên người gửi *</label>
+            <input type="text" id="sh-sender-name" required maxlength="150" />
+          </div>
+          <div class="form-group">
+            <label for="sh-sender-phone">SĐT người gửi *</label>
+            <input type="tel" id="sh-sender-phone" required maxlength="20" />
+          </div>
+          <div class="form-group span-2">
+            <label for="sh-origin">Địa chỉ gửi *</label>
+            <input type="text" id="sh-origin" required maxlength="500" />
+          </div>
+          <div class="form-group">
+            <label for="sh-receiver-name">Tên người nhận *</label>
+            <input type="text" id="sh-receiver-name" required maxlength="150" />
+          </div>
+          <div class="form-group">
+            <label for="sh-receiver-phone">SĐT người nhận *</label>
+            <input type="tel" id="sh-receiver-phone" required maxlength="20" />
+          </div>
+          <div class="form-group span-2">
+            <label for="sh-destination">Địa chỉ nhận *</label>
+            <input type="text" id="sh-destination" required maxlength="500" />
+          </div>
+          <div class="form-group">
+            <label for="sh-weight">Khối lượng (kg) *</label>
+            <input type="number" id="sh-weight" min="0.05" max="500" step="0.05" value="1.0" required />
+          </div>
+          <div class="form-group checkbox-group">
+            <label>
+              <input type="checkbox" id="sh-express" />
+              Chuyển phát nhanh (Hỏa tốc)
+            </label>
+            <div class="fee-preview" id="sh-fee-preview">Cước dự kiến: 20.000 ₫</div>
+          </div>
+          <div class="form-group span-2">
+            <label for="sh-note">Ghi chú</label>
+            <textarea id="sh-note" rows="2" maxlength="500" placeholder="Ví dụ: Hàng dễ vỡ, gọi trước khi giao..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="modal-shipment">Hủy</button>
+          <button type="submit" class="btn btn-primary" id="sh-submit-btn">Lưu bưu gửi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CHI TIẾT & CẬP NHẬT HÀNH TRÌNH -->
+  <div class="modal-backdrop hidden" id="modal-detail">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3 id="detail-modal-title">Chi tiết bưu gửi</h3>
+        <button class="icon-btn" data-close="modal-detail" aria-label="Đóng">&times;</button>
+      </div>
+      <div class="modal-body" id="detail-modal-body"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="btn-print-waybill">In phiếu gửi</button>
+        <button type="button" class="btn btn-primary" data-close="modal-detail">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: THÊM NGƯỜI DÙNG -->
+  <div class="modal-backdrop hidden" id="modal-user">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Thêm tài khoản mới</h3>
+        <button class="icon-btn" data-close="modal-user" aria-label="Đóng">&times;</button>
+      </div>
+      <form id="user-form">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="u-username">Tên đăng nhập *</label>
+            <input type="text" id="u-username" minlength="3" required />
+          </div>
+          <div class="form-group">
+            <label for="u-fullname">Họ tên *</label>
+            <input type="text" id="u-fullname" required />
+          </div>
+          <div class="form-group">
+            <label for="u-email">Email *</label>
+            <input type="email" id="u-email" required />
+          </div>
+          <div class="form-group">
+            <label for="u-password">Mật khẩu *</label>
+            <input type="password" id="u-password" minlength="8" required />
+          </div>
+          <div class="form-group">
+            <label for="u-role">Vai trò</label>
+            <select id="u-role">
+              <option value="Staff">Nhân viên (Staff)</option>
+              <option value="Admin">Quản trị viên (Admin)</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="modal-user">Hủy</button>
+          <button type="submit" class="btn btn-primary">Tạo tài khoản</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

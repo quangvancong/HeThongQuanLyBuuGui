@@ -20,6 +20,21 @@ services:
       retries: 10
       start_period: 30s
 
+  notification-api:
+    build:
+      context: .
+      dockerfile: ThongBao.Api/Dockerfile
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      InternalAuth__ApiKey: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in .env}
+      Notifications__StoragePath: /app/data/notifications.json
+      Notifications__WebhookUrl: ${NOTIFICATION_WEBHOOK_URL:-}
+    volumes:
+      - buugui_notification_data:/app/data
+    ports:
+      - "127.0.0.1:${NOTIFICATION_API_PORT:-8081}:8080"
+
   api:
     build:
       context: .
@@ -32,21 +47,25 @@ services:
       Database__Name: ${MYSQL_DATABASE:-buugui}
       Database__User: ${MYSQL_USER:?Set MYSQL_USER in .env}
       Database__Password: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      Database__AutoMigrate: ${AUTO_MIGRATE:-true}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY (min 32 bytes) in .env}
+      Jwt__Issuer: ${JWT_ISSUER:-QuanLyBuuGui.Api}
+      Jwt__Audience: ${JWT_AUDIENCE:-QuanLyBuuGui.Client}
+      Jwt__ExpiresMinutes: ${JWT_EXPIRES_MINUTES:-480}
+      SeedAdmin__Username: ${SEED_ADMIN_USERNAME:-admin}
+      SeedAdmin__FullName: ${SEED_ADMIN_FULLNAME:-Quản trị viên Hệ thống}
+      SeedAdmin__Email: ${SEED_ADMIN_EMAIL:-admin@buugui.local}
+      SeedAdmin__Password: ${SEED_ADMIN_PASSWORD:-}
+      NotificationApi__BaseUrl: http://notification-api:8080
+      NotificationApi__ApiKey: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in .env}
     ports:
       - "${API_PORT:-8080}:8080"
     depends_on:
       mysql:
         condition: service_healthy
-
-  notification-api:
-    build:
-      context: .
-      dockerfile: ThongBao.Api/Dockerfile
-    restart: unless-stopped
-    environment:
-      ASPNETCORE_ENVIRONMENT: Production
-    ports:
-      - "${NOTIFICATION_API_PORT:-8081}:8080"
+      notification-api:
+        condition: service_started
 
 volumes:
   buugui_mysql_data:
+  buugui_notification_data:

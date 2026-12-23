@@ -1,4 +1,4 @@
-﻿namespace DuLieuChung.Models;
+namespace DuLieuChung.Models;
 
 public class Shipment
 {
@@ -8,6 +8,8 @@ public class Shipment
 
     public string SenderName { get; set; } = string.Empty;
 
+    public string SenderPhone { get; set; } = string.Empty;
+
     public string ReceiverName { get; set; } = string.Empty;
 
     public string ReceiverPhone { get; set; } = string.Empty;
@@ -16,10 +18,21 @@ public class Shipment
 
     public string DestinationAddress { get; set; } = string.Empty;
 
+    public decimal WeightKg { get; set; } = 0.5m;
+
+    public decimal ShippingFee { get; set; }
+
+    public bool IsExpress { get; set; }
+
+    public string? Note { get; set; }
+
     public ShipmentStatus Status { get; set; } = ShipmentStatus.Created;
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-    public ICollection<ShipmentEvent> Events { get; set; }
-        = new List<ShipmentEvent>();
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
+    public DateTime? DeliveredAt { get; set; }
+
+    public ICollection<ShipmentEvent> Events { get; set; } = new List<ShipmentEvent>();
 }
